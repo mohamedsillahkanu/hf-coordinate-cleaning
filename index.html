@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HF Coordinate Cleaning Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { margin: 0; padding: 20px; background-color: #f0f4f8; font-family: 'Oswald', Arial, sans-serif; color: #000000; font-weight: 500; min-height: 100vh; }
+        
+        .page-container { width: 100%; max-width: 1200px; margin: 0 auto; }
+        
+        .page-header { background-color: #004080; color: #ffffff; padding: 25px 30px; text-align: center; margin-bottom: 15px; border-radius: 8px 8px 0 0; }
+        .logo-row { display: flex; justify-content: center; align-items: center; gap: 30px; margin-bottom: 15px; }
+        .logo-box { background: #ffffff; border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: center; }
+        .logo-box img { width: 80px; height: auto; border-radius: 6px; }
+        .page-header h3 { margin: 12px 0 5px; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+        .page-header .tagline { margin: 0; font-size: 10px; font-weight: 500; }
+        .page-header h1 { margin: 20px 0 10px; font-size: 24px; font-weight: 700; letter-spacing: 1px; }
+        .page-header .subtitle { font-size: 14px; font-weight: 500; }
+        
+        .content-card { border: 4px double #004080; border-radius: 12px; padding: 12px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 15px; }
+        .content-inner { padding: 25px; }
+        
+        .section-header { background-color: #004080; color: #ffffff; padding: 15px 20px; margin-bottom: 20px; border-radius: 6px; display: flex; align-items: center; gap: 15px; }
+        .section-icon { background: #ffffff; color: #004080; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+        .section-title { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; color: #004080; font-size: 14px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-input, .form-select { width: 100%; padding: 12px 15px; border: 2px solid #004080; border-radius: 6px; font-size: 14px; font-family: 'Oswald', Arial, sans-serif; font-weight: 500; color: #000; background: #ffffff; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: #0056b3; box-shadow: 0 0 0 3px rgba(0, 64, 128, 0.1); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .help-text { font-size: 12px; color: #666; margin-top: 5px; font-style: italic; }
+        
+        .btn-primary { padding: 14px 24px; background: #004080; color: #ffffff; border: 2px solid #004080; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', Arial, sans-serif; transition: all 0.3s; }
+        .btn-primary:hover { background: #0056b3; border-color: #0056b3; }
+        .btn-primary:disabled { background: #6c757d; border-color: #6c757d; cursor: not-allowed; }
+        .btn-gold { padding: 14px 24px; background: #ffc107; color: #000000; border: 2px solid #ffc107; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', Arial, sans-serif; transition: all 0.3s; }
+        .btn-gold:hover { background: #e0a800; border-color: #e0a800; }
+        .btn-gold:disabled { background: #ccc; color: #666; border-color: #ccc; cursor: not-allowed; }
+        .btn-danger { padding: 14px 24px; background: #dc3545; color: #ffffff; border: 2px solid #dc3545; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', Arial, sans-serif; transition: all 0.3s; }
+        .btn-danger:hover { background: #c82333; border-color: #c82333; }
+        .btn-success { padding: 14px 24px; background: #28a745; color: #ffffff; border: 2px solid #28a745; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', Arial, sans-serif; transition: all 0.3s; }
+        .btn-success:hover { background: #218838; border-color: #218838; }
+        
+        .upload-zone { border: 3px dashed #004080; border-radius: 8px; padding: 40px; text-align: center; background: #f8f9fa; cursor: pointer; transition: all 0.3s; }
+        .upload-zone:hover { background: #e7f3ff; border-color: #0056b3; }
+        .upload-zone.dragover { background: #d4edda; border-color: #28a745; }
+        .upload-icon { font-size: 48px; margin-bottom: 15px; color: #004080; }
+        .upload-text { font-size: 16px; color: #004080; font-weight: 600; }
+        .upload-hint { font-size: 12px; color: #666; margin-top: 8px; }
+        
+        .file-info { background: #d4edda; border: 2px solid #28a745; border-radius: 6px; padding: 15px; margin-top: 15px; display: none; }
+        .file-info.show { display: block; }
+        .file-name { font-weight: 700; color: #155724; }
+        .file-details { font-size: 12px; color: #155724; margin-top: 5px; }
+        
+        .preview-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
+        .preview-table th { background: #004080; color: white; padding: 10px 8px; text-align: left; font-weight: 600; white-space: nowrap; }
+        .preview-table td { padding: 8px; border-bottom: 1px solid #ddd; white-space: nowrap; }
+        .preview-table tr:nth-child(even) { background: #f8f9fa; }
+        .preview-table tr:hover { background: #e7f3ff; }
+        .table-wrapper { overflow-x: auto; max-width: 100%; }
+        
+        .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+        .stat-box { background: #f8f9fa; border: 2px solid #004080; border-radius: 8px; padding: 20px; text-align: center; }
+        .stat-box.success { border-color: #28a745; background: #d4edda; }
+        .stat-box.warning { border-color: #ffc107; background: #fff3cd; }
+        .stat-box.danger { border-color: #dc3545; background: #f8d7da; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #004080; }
+        .stat-box.success .stat-value { color: #155724; }
+        .stat-box.warning .stat-value { color: #856404; }
+        .stat-box.danger .stat-value { color: #721c24; }
+        .stat-label { font-size: 12px; color: #666; margin-top: 5px; text-transform: uppercase; }
+        
+        .notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 15px 30px; border-radius: 8px; font-weight: 600; z-index: 2000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .notification.success { background: #d4edda; color: #155724; border: 2px solid #28a745; display: block; }
+        .notification.error { background: #f8d7da; color: #721c24; border: 2px solid #dc3545; display: block; }
+        .notification.info { background: #e7f3ff; color: #004080; border: 2px solid #004080; display: block; }
+        
+        .page-footer { background-color: #004080; color: #ffffff; padding: 20px 30px; text-align: center; font-size: 13px; line-height: 1.7; font-weight: 500; border-radius: 0 0 8px 8px; }
+        .page-footer p { margin: 6px 0 0; font-size: 12px; }
+        
+        .hidden { display: none !important; }
+        
+        .info-box { background: #e7f3ff; border: 2px solid #004080; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+        .info-box h4 { color: #004080; font-size: 14px; margin-bottom: 10px; }
+        .info-box ul { margin-left: 20px; font-size: 13px; color: #333; }
+        .info-box li { margin: 5px 0; }
+        .info-box .highlight { background: #ffc107; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+        
+        .issues-panel { background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; margin-top: 20px; overflow: hidden; }
+        .issues-header { background: #ffc107; color: #000; padding: 12px 15px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .issues-badge { background: #dc3545; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+        .issues-content { max-height: 300px; overflow-y: auto; }
+        .issue-item { padding: 12px 15px; border-bottom: 1px solid #ffe69c; display: grid; grid-template-columns: 80px 1fr 150px; gap: 15px; align-items: center; font-size: 13px; }
+        .issue-item:last-child { border-bottom: none; }
+        .issue-item:hover { background: #ffe69c; }
+        .issue-row { font-weight: 700; color: #004080; }
+        .issue-value { font-family: 'Courier New', monospace; background: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 4px; word-break: break-all; }
+        .issue-reason { color: #666; font-size: 12px; }
+        
+        .cleaned-cell { background: #d4edda !important; }
+        .invalid-cell { background: #f8d7da !important; color: #721c24; }
+        .coord-col { background: #0056b3 !important; }
+        
+        .button-group { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+        
+        @media (max-width: 768px) {
+            .form-row, .result-stats { grid-template-columns: 1fr; }
+            .result-stats { grid-template-columns: repeat(2, 1fr); }
+            .issue-item { grid-template-columns: 1fr; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-header">
+            <div class="logo-row">
+                <div class="logo-box">
+                    <img src="https://github.com/mohamedsillahkanu/gdp-dashboard-2/raw/6c7463b0d5c3be150aafae695a4bcbbd8aeb1499/ICF-SL.jpg" alt="ICF-SL Logo">
+                </div>
+            </div>
+            <h3>Informatics Consultancy Firm-Sierra Leone (ICF-SL)</h3>
+            <p class="tagline"><em>Driving Data-Driven Solutions for Health and Development</em></p>
+            <h1>HF COORDINATE CLEANING</h1>
+            <p class="subtitle">Clean and Validate Health Facility Coordinate Columns</p>
+        </div>
+
+        <div id="notification" class="notification"></div>
+
+        <!-- Step 1: Upload -->
+        <div class="content-card">
+            <div class="content-inner">
+                <div class="section-header">
+                    <div class="section-icon">1</div>
+                    <div class="section-title">UPLOAD YOUR DATA FILE</div>
+                </div>
+                
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">+</div>
+                    <div class="upload-text">Click to upload or drag & drop your file here</div>
+                    <div class="upload-hint">Supported formats: CSV, XLS, XLSX</div>
+                    <input type="file" id="fileInput" accept=".csv,.xls,.xlsx" style="display:none" onchange="handleFileUpload(event)">
+                </div>
+                
+                <div class="file-info" id="fileInfo">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-details" id="fileDetails"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Select Columns -->
+        <div class="content-card hidden" id="step2">
+            <div class="content-inner">
+                <div class="section-header">
+                    <div class="section-icon">2</div>
+                    <div class="section-title">SELECT COORDINATE COLUMNS</div>
+                </div>
+                
+                <div class="info-box">
+                    <h4>Valid Coordinate Ranges:</h4>
+                    <ul>
+                        <li><strong>Latitude:</strong> <span class="highlight">-90</span> to <span class="highlight">+90</span> (North/South position)</li>
+                        <li><strong>Longitude:</strong> <span class="highlight">-180</span> to <span class="highlight">+180</span> (East/West position)</li>
+                        <li>Values must be numeric (decimals allowed)</li>
+                        <li>Empty, text, or out-of-range values will be flagged as invalid</li>
+                    </ul>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Latitude Column</label>
+                        <select class="form-select" id="latColumn">
+                            <option value="">-- Select Latitude Column --</option>
+                        </select>
+                        <p class="help-text">Column containing latitude values (-90 to 90)</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Longitude Column</label>
+                        <select class="form-select" id="lonColumn">
+                            <option value="">-- Select Longitude Column --</option>
+                        </select>
+                        <p class="help-text">Column containing longitude values (-180 to 180)</p>
+                    </div>
+                </div>
+                
+                <button class="btn-primary" onclick="validateCoordinates()">VALIDATE COORDINATES</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Issues Found -->
+        <div class="content-card hidden" id="step3">
+            <div class="content-inner">
+                <div class="section-header">
+                    <div class="section-icon">3</div>
+                    <div class="section-title">VALIDATION RESULTS</div>
+                </div>
+                
+                <div class="result-stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="statTotal">0</div>
+                        <div class="stat-label">Total Rows</div>
+                    </div>
+                    <div class="stat-box success" id="statValidBox">
+                        <div class="stat-value" id="statValid">0</div>
+                        <div class="stat-label">Valid Pairs</div>
+                    </div>
+                    <div class="stat-box danger" id="statLatBox">
+                        <div class="stat-value" id="statInvalidLat">0</div>
+                        <div class="stat-label">Invalid Latitude</div>
+                    </div>
+                    <div class="stat-box danger" id="statLonBox">
+                        <div class="stat-value" id="statInvalidLon">0</div>
+                        <div class="stat-label">Invalid Longitude</div>
+                    </div>
+                </div>
+                
+                <!-- Latitude Issues -->
+                <div class="issues-panel hidden" id="latIssuesPanel">
+                    <div class="issues-header">
+                        <span>LATITUDE ISSUES</span>
+                        <span class="issues-badge" id="latIssuesCount">0</span>
+                    </div>
+                    <div class="issues-content" id="latIssuesList"></div>
+                </div>
+                
+                <!-- Longitude Issues -->
+                <div class="issues-panel hidden" id="lonIssuesPanel">
+                    <div class="issues-header">
+                        <span>LONGITUDE ISSUES</span>
+                        <span class="issues-badge" id="lonIssuesCount">0</span>
+                    </div>
+                    <div class="issues-content" id="lonIssuesList"></div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-danger" id="cleanBtn" onclick="cleanInvalidValues()">REMOVE INVALID VALUES</button>
+                    <button class="btn-gold" onclick="showPreview(false)">PREVIEW ORIGINAL DATA</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Cleaned Data -->
+        <div class="content-card hidden" id="step4">
+            <div class="content-inner">
+                <div class="section-header">
+                    <div class="section-icon">4</div>
+                    <div class="section-title">CLEANED DATA & DOWNLOAD</div>
+                </div>
+                
+                <div class="result-stats">
+                    <div class="stat-box success">
+                        <div class="stat-value" id="statCleanedLat">0</div>
+                        <div class="stat-label">Lat Values Removed</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-value" id="statCleanedLon">0</div>
+                        <div class="stat-label">Lon Values Removed</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="statRowsKept">0</div>
+                        <div class="stat-label">Rows Preserved</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-value" id="statTotalCleaned">0</div>
+                        <div class="stat-label">Total Cleaned</div>
+                    </div>
+                </div>
+                
+                <div class="table-wrapper">
+                    <table class="preview-table" id="previewTable"></table>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-gold" onclick="downloadResult('csv')">DOWNLOAD CSV</button>
+                    <button class="btn-primary" onclick="downloadResult('xlsx')">DOWNLOAD EXCEL</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-footer">
+            <strong>HF Coordinate Cleaning Tool</strong> - Developed by ICF-SL
+            <p>Informatics Consultancy Firm-Sierra Leone | Data Quality Solutions for Health Systems</p>
+        </div>
+    </div>
+
+    <script>
+        let originalData = [];
+        let cleanedData = [];
+        let headers = [];
+        let latColIdx = -1;
+        let lonColIdx = -1;
+        let latIssues = [];
+        let lonIssues = [];
+        let uploadedFileName = '';
+
+        // Drag and drop
+        const uploadZone = document.getElementById('uploadZone');
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+        });
+
+        function handleFileUpload(event) {
+            if (event.target.files.length) processFile(event.target.files[0]);
+        }
+
+        function processFile(file) {
+            uploadedFileName = file.name;
+            const ext = uploadedFileName.split('.').pop().toLowerCase();
+            
+            if (!['csv', 'xls', 'xlsx'].includes(ext)) {
+                showNotification('Please upload a CSV or Excel file', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let workbook;
+                    if (ext === 'csv') {
+                        workbook = XLSX.read(e.target.result, { type: 'string' });
+                    } else {
+                        workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    }
+
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+                    if (jsonData.length < 2) {
+                        showNotification('File must have a header row and at least one data row', 'error');
+                        return;
+                    }
+
+                    headers = jsonData[0].map(h => String(h).trim());
+                    originalData = jsonData.slice(1).map(row => {
+                        while (row.length < headers.length) row.push('');
+                        return row.slice(0, headers.length);
+                    });
+
+                    // Show file info
+                    document.getElementById('fileInfo').classList.add('show');
+                    document.getElementById('fileName').textContent = uploadedFileName;
+                    document.getElementById('fileDetails').textContent = `${originalData.length} rows x ${headers.length} columns`;
+
+                    // Populate selectors
+                    populateSelectors();
+
+                    // Show step 2, hide others
+                    document.getElementById('step2').classList.remove('hidden');
+                    document.getElementById('step3').classList.add('hidden');
+                    document.getElementById('step4').classList.add('hidden');
+
+                    showNotification('File loaded successfully!', 'success');
+                } catch (err) {
+                    showNotification('Error reading file: ' + err.message, 'error');
+                }
+            };
+
+            if (ext === 'csv') reader.readAsText(file);
+            else reader.readAsArrayBuffer(file);
+        }
+
+        function populateSelectors() {
+            const latSel = document.getElementById('latColumn');
+            const lonSel = document.getElementById('lonColumn');
+            
+            latSel.innerHTML = '<option value="">-- Select Latitude Column --</option>';
+            lonSel.innerHTML = '<option value="">-- Select Longitude Column --</option>';
+
+            headers.forEach((h, i) => {
+                latSel.innerHTML += `<option value="${i}">${h}</option>`;
+                lonSel.innerHTML += `<option value="${i}">${h}</option>`;
+                
+                // Auto-detect
+                const lower = h.toLowerCase();
+                if (lower.includes('lat') || lower === 'y') latSel.value = i;
+                if (lower.includes('lon') || lower.includes('lng') || lower === 'x') lonSel.value = i;
+            });
+        }
+
+        function isValidLatitude(val) {
+            if (val === null || val === undefined || String(val).trim() === '') 
+                return { valid: false, reason: 'Empty value' };
+            const num = parseFloat(val);
+            if (isNaN(num)) return { valid: false, reason: `Not a number: "${val}"` };
+            if (num < -90 || num > 90) return { valid: false, reason: `Out of range: ${num} (must be -90 to 90)` };
+            return { valid: true };
+        }
+
+        function isValidLongitude(val) {
+            if (val === null || val === undefined || String(val).trim() === '') 
+                return { valid: false, reason: 'Empty value' };
+            const num = parseFloat(val);
+            if (isNaN(num)) return { valid: false, reason: `Not a number: "${val}"` };
+            if (num < -180 || num > 180) return { valid: false, reason: `Out of range: ${num} (must be -180 to 180)` };
+            return { valid: true };
+        }
+
+        function validateCoordinates() {
+            latColIdx = parseInt(document.getElementById('latColumn').value);
+            lonColIdx = parseInt(document.getElementById('lonColumn').value);
+
+            if (isNaN(latColIdx) || latColIdx < 0) {
+                showNotification('Please select a Latitude column', 'error');
+                return;
+            }
+            if (isNaN(lonColIdx) || lonColIdx < 0) {
+                showNotification('Please select a Longitude column', 'error');
+                return;
+            }
+            if (latColIdx === lonColIdx) {
+                showNotification('Latitude and Longitude must be different columns', 'error');
+                return;
+            }
+
+            // Reset
+            latIssues = [];
+            lonIssues = [];
+            cleanedData = originalData.map(row => [...row]);
+
+            let validPairs = 0;
+
+            originalData.forEach((row, idx) => {
+                const latCheck = isValidLatitude(row[latColIdx]);
+                const lonCheck = isValidLongitude(row[lonColIdx]);
+
+                if (!latCheck.valid) {
+                    latIssues.push({ row: idx + 2, value: row[latColIdx], reason: latCheck.reason, dataIdx: idx });
+                }
+                if (!lonCheck.valid) {
+                    lonIssues.push({ row: idx + 2, value: row[lonColIdx], reason: lonCheck.reason, dataIdx: idx });
+                }
+                if (latCheck.valid && lonCheck.valid) validPairs++;
+            });
+
+            // Update stats
+            document.getElementById('statTotal').textContent = originalData.length;
+            document.getElementById('statValid').textContent = validPairs;
+            document.getElementById('statInvalidLat').textContent = latIssues.length;
+            document.getElementById('statInvalidLon').textContent = lonIssues.length;
+
+            // Update stat box styling
+            document.getElementById('statLatBox').className = latIssues.length > 0 ? 'stat-box danger' : 'stat-box success';
+            document.getElementById('statLonBox').className = lonIssues.length > 0 ? 'stat-box danger' : 'stat-box success';
+
+            // Display latitude issues
+            const latPanel = document.getElementById('latIssuesPanel');
+            const latList = document.getElementById('latIssuesList');
+            if (latIssues.length > 0) {
+                latPanel.classList.remove('hidden');
+                document.getElementById('latIssuesCount').textContent = latIssues.length;
+                latList.innerHTML = latIssues.map(i => `
+                    <div class="issue-item">
+                        <div class="issue-row">Row ${i.row}</div>
+                        <div class="issue-value">${i.value === '' ? '(empty)' : i.value}</div>
+                        <div class="issue-reason">${i.reason}</div>
+                    </div>
+                `).join('');
+            } else {
+                latPanel.classList.add('hidden');
+            }
+
+            // Display longitude issues
+            const lonPanel = document.getElementById('lonIssuesPanel');
+            const lonList = document.getElementById('lonIssuesList');
+            if (lonIssues.length > 0) {
+                lonPanel.classList.remove('hidden');
+                document.getElementById('lonIssuesCount').textContent = lonIssues.length;
+                lonList.innerHTML = lonIssues.map(i => `
+                    <div class="issue-item">
+                        <div class="issue-row">Row ${i.row}</div>
+                        <div class="issue-value">${i.value === '' ? '(empty)' : i.value}</div>
+                        <div class="issue-reason">${i.reason}</div>
+                    </div>
+                `).join('');
+            } else {
+                lonPanel.classList.add('hidden');
+            }
+
+            // Show step 3
+            document.getElementById('step3').classList.remove('hidden');
+            document.getElementById('step4').classList.add('hidden');
+
+            // Update button
+            const cleanBtn = document.getElementById('cleanBtn');
+            if (latIssues.length === 0 && lonIssues.length === 0) {
+                cleanBtn.disabled = true;
+                cleanBtn.textContent = 'ALL COORDINATES VALID';
+                showNotification('All coordinates are valid! No cleaning needed.', 'success');
+            } else {
+                cleanBtn.disabled = false;
+                cleanBtn.textContent = 'REMOVE INVALID VALUES';
+                showNotification(`Found ${latIssues.length + lonIssues.length} invalid coordinate values`, 'info');
+            }
+
+            document.getElementById('step3').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cleanInvalidValues() {
+            if (latIssues.length === 0 && lonIssues.length === 0) {
+                showNotification('No invalid values to clean', 'info');
+                return;
+            }
+
+            // Remove invalid latitude values (set to empty)
+            latIssues.forEach(issue => {
+                cleanedData[issue.dataIdx][latColIdx] = '';
+            });
+
+            // Remove invalid longitude values (set to empty)
+            lonIssues.forEach(issue => {
+                cleanedData[issue.dataIdx][lonColIdx] = '';
+            });
+
+            // Update stats
+            document.getElementById('statCleanedLat').textContent = latIssues.length;
+            document.getElementById('statCleanedLon').textContent = lonIssues.length;
+            document.getElementById('statRowsKept').textContent = cleanedData.length;
+            document.getElementById('statTotalCleaned').textContent = latIssues.length + lonIssues.length;
+
+            // Show preview
+            showPreview(true);
+
+            // Show step 4
+            document.getElementById('step4').classList.remove('hidden');
+
+            showNotification(`Cleaned ${latIssues.length + lonIssues.length} invalid values. All ${cleanedData.length} rows preserved.`, 'success');
+            document.getElementById('step4').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showPreview(showCleaned) {
+            const data = showCleaned ? cleanedData : originalData;
+            const cleanedLatRows = new Set(latIssues.map(i => i.dataIdx));
+            const cleanedLonRows = new Set(lonIssues.map(i => i.dataIdx));
+
+            let html = '<thead><tr>';
+            headers.forEach((h, i) => {
+                const isCoord = i === latColIdx || i === lonColIdx;
+                html += `<th style="${isCoord ? 'background:#0056b3;' : ''}">${h}${isCoord ? ' *' : ''}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            const previewRows = data.slice(0, 50);
+            previewRows.forEach((row, rowIdx) => {
+                html += '<tr>';
+                row.forEach((cell, colIdx) => {
+                    let cellClass = '';
+                    let display = cell;
+
+                    if (showCleaned) {
+                        if (colIdx === latColIdx && cleanedLatRows.has(rowIdx)) {
+                            cellClass = 'cleaned-cell';
+                            if (cell === '') display = '(removed)';
+                        } else if (colIdx === lonColIdx && cleanedLonRows.has(rowIdx)) {
+                            cellClass = 'cleaned-cell';
+                            if (cell === '') display = '(removed)';
+                        }
+                    } else {
+                        if (colIdx === latColIdx && cleanedLatRows.has(rowIdx)) {
+                            cellClass = 'invalid-cell';
+                        } else if (colIdx === lonColIdx && cleanedLonRows.has(rowIdx)) {
+                            cellClass = 'invalid-cell';
+                        }
+                    }
+
+                    html += `<td class="${cellClass}">${display}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            if (data.length > 50) {
+                html += `<tr><td colspan="${headers.length}" style="text-align:center;color:#666;font-style:italic;">... and ${data.length - 50} more rows</td></tr>`;
+            }
+
+            html += '</tbody>';
+            document.getElementById('previewTable').innerHTML = html;
+
+            if (!showCleaned) {
+                document.getElementById('step4').classList.remove('hidden');
+                document.getElementById('step4').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function downloadResult(format) {
+            if (cleanedData.length === 0) {
+                showNotification('No data to download', 'error');
+                return;
+            }
+
+            const baseName = uploadedFileName.replace(/\.[^/.]+$/, '') + '_cleaned';
+
+            if (format === 'csv') {
+                let csv = headers.map(h => `"${h}"`).join(',') + '\n';
+                cleanedData.forEach(row => {
+                    csv += row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',') + '\n';
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                downloadBlob(blob, baseName + '.csv');
+            } else {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet([headers, ...cleanedData]);
+                XLSX.utils.book_append_sheet(wb, ws, 'Cleaned Data');
+                XLSX.writeFile(wb, baseName + '.xlsx');
+            }
+
+            showNotification(`Downloaded as ${format.toUpperCase()}`, 'success');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            setTimeout(() => notification.className = 'notification', 4000);
+        }
+    </script>
+</body>
+</html>
